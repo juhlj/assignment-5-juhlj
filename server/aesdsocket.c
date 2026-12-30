@@ -173,17 +173,19 @@ void write_file(void *arg) {
 	}
 
 finish:
-
+	if (!USE_AESD_CHAR_DEVICE) {
 	ret = lseek(file, 0, SEEK_SET);	
 		if (ret < 0) {
 			log_err("lseek SEEK_SET", ret);
 			goto err_fil;
 		}
+	}
 	file_sz = file_size(file);
 		if (file_sz < 0) {
+			
 			goto err_fil;
 		}
-
+	
 	fil_buf = malloc(file_sz);
 		if (!fil_buf) {
 			log_err("malloc fil_buf", -1);
