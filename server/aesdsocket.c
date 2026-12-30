@@ -22,10 +22,9 @@
 #include <dirent.h>
 #include <pthread.h>
 #include "include/threaddef.h"
-#ifdef USE_AESD_CHAR_DEVICE
+#ifndef USE_AESD_CHAR_DEVICE
 #define USE_AESD_CHAR_DEVICE 1
 #endif
-
 #if USE_AESD_CHAR_DEVICE
 #define aesdlog "/dev/aesdchar"
 #else
@@ -332,7 +331,9 @@ void listen_connections(int aesd_sock) {
 	}
 
 	close(aesd_sock);
-	close(log_fd);
+	if (!USE_AESD_CHAR_DEVICE) {
+		close(log_fd);
+	}
 	syslog(LOG_INFO, "%s", "Caught signal, exiting");
 	if (!USE_AESD_CHAR_DEVICE) {
 		remove(aesdlog);
@@ -349,8 +350,8 @@ out_err:
 	}
 
 	close(aesd_sock);
-	close(log_fd);
 	if (!USE_AESD_CHAR_DEVICE) {
+		close(log_fd);
 		remove(aesdlog);
 	}
 	pthread_mutex_destroy(&lock);
