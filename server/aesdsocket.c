@@ -113,6 +113,7 @@ int socket_create() {
 }
 ssize_t file_size(int fd) {
 	int ret;
+
 	struct stat st;
 	ret = fstat(fd, &st);
 		if (ret < 0) {
@@ -125,7 +126,7 @@ ssize_t file_size(int fd) {
 void write_file(void *arg) {
 	struct node *e = (struct node *)arg;
 	int ret, file;
-	ssize_t n_wr, n_rd, offset, file_sz;
+	ssize_t n_wr, n_rd, offset, file_sz = 0;
 	char buf[256], *fil_buf;
 	memset(buf, 0, sizeof(buf));
 
@@ -152,6 +153,7 @@ void write_file(void *arg) {
 						goto out; //Could be socket error, not our fault
 				}
 			}
+			
 			if (!n_rd) break;
 
 
@@ -161,6 +163,7 @@ void write_file(void *arg) {
 					log_err("write", n_wr);
 					goto err_fil;
 				} 
+			file_sz += n_wr;
 			goto finish;	
 		}
 		n_wr = write(file, buf + offset, n_rd);
@@ -169,23 +172,25 @@ void write_file(void *arg) {
 				goto err_fil;
 			}
 
+		file_sz += n_wr;
+		
 		
 	}
 
 finish:
 	if (!USE_AESD_CHAR_DEVICE) {
-	ret = lseek(file, 0, SEEK_SET);	
-		if (ret < 0) {
-			log_err("lseek SEEK_SET", ret);
-			goto err_fil;
-		}
+		ret = lseek(file, 0, SEEK_SET);	
+			if (ret < 0) {
+				log_err("lseek SEEK_SET", ret);
+				goto err_fil;
+			}
+		
+		file_sz = file_size(file);
+			if (file_sz < 0) {
+				
+				goto err_fil;
+			}
 	}
-	file_sz = file_size(file);
-		if (file_sz < 0) {
-			
-			goto err_fil;
-		}
-	
 	fil_buf = malloc(file_sz);
 		if (!fil_buf) {
 			log_err("malloc fil_buf", -1);
@@ -196,7 +201,7 @@ finish:
 			log_err("read file", n_rd);
 			goto err_malloc;
 		}
-		if (n_rd != file_sz) {
+		if (n_rd != file_sz && !USE_AESD_CHAR_DEVICE) {
 			log_err("read file size", n_rd);
 			goto err_malloc;
 		}
