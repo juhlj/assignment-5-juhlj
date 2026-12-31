@@ -187,7 +187,6 @@ finish:
 		
 		file_sz = file_size(file);
 			if (file_sz < 0) {
-				
 				goto err_fil;
 			}
 	} else {
@@ -200,25 +199,24 @@ finish:
 			log_err("malloc fil_buf", -1);
 			goto err_malloc;
 		}
-
 	while ((n_rd = read(file, fil_buf + offset, file_sz)) > 0) {
 
 		if (n_rd < 0) {
 			log_err("read file", n_rd);
 			goto err_malloc;
 		}
+		offset += n_rd;
 
 		if (n_rd != file_sz && !USE_AESD_CHAR_DEVICE) {
 			log_err("read file size", n_rd);
 			goto err_malloc;
 		}
 
-		fil_buf = realloc(fil_buf, file_sz += n_rd);
+		fil_buf = realloc(fil_buf, file_sz + offset);
 			if (!fil_buf) {
 				log_err("malloc fil_buf", -1);			
 				goto err_malloc;
 			}
-		offset += n_rd;
 	}
 
 	
