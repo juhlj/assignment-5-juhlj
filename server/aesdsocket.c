@@ -126,7 +126,7 @@ ssize_t file_size(int fd) {
 void write_file(void *arg) {
 	struct node *e = (struct node *)arg;
 	int ret, file;
-	ssize_t n_wr, n_rd, offset, file_sz = 0;
+	ssize_t n_wr, n_rd, offset, file_sz;
 	char buf[256], *fil_buf;
 	memset(buf, 0, sizeof(buf));
 
@@ -163,7 +163,7 @@ void write_file(void *arg) {
 					log_err("write", n_wr);
 					goto err_fil;
 				} 
-			file_sz += n_wr;
+
 			goto finish;	
 		}
 		n_wr = write(file, buf + offset, n_rd);
@@ -172,7 +172,7 @@ void write_file(void *arg) {
 				goto err_fil;
 			}
 
-		file_sz += n_wr;
+
 		
 		
 	}
@@ -190,23 +190,40 @@ finish:
 				
 				goto err_fil;
 			}
+	} else {
+		offset = 0;
+		file_sz = 64;
 	}
+
 	fil_buf = malloc(file_sz);
 		if (!fil_buf) {
 			log_err("malloc fil_buf", -1);
 			goto err_malloc;
 		}
-	n_rd = read(file, fil_buf, file_sz);
+
+	while ((n_rd = read(file, fil_buf + offset, file_sz)) > 0) {
+
 		if (n_rd < 0) {
 			log_err("read file", n_rd);
 			goto err_malloc;
 		}
+
 		if (n_rd != file_sz && !USE_AESD_CHAR_DEVICE) {
 			log_err("read file size", n_rd);
 			goto err_malloc;
 		}
 
-	n_wr = send(e->fd, fil_buf, file_sz, 0);
+		fil_buf = realloc(fil_buf, file_sz += n_rd);
+			if (!fil_buf) {
+				log_err("malloc fil_buf", -1);			
+				goto err_malloc;
+			}
+		offset += n_rd;
+	}
+
+	
+
+	n_wr = send(e->fd, fil_buf, offset, 0);
 		if (n_wr < 0) {
 			log_err("send sock", n_wr); //This is ok, socket might have disconnected
 		}
