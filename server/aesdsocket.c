@@ -157,15 +157,14 @@ void write_file(void *arg) {
 			}
 			
 			if (!n_rd) break;
-		if (sscanf(buf, "AESDCHAR_IOCSEEKTO:%u,%u", aesd_seek.write_cmd, aesd_seek.write_cmd_offset)) {
+		if (sscanf(buf, "AESDCHAR_IOCSEEKTO:%u,%u", &aesd_seek.write_cmd, &aesd_seek.write_cmd_offset)) {
 			ret = ioctl(file, AESD_IOC_MAGIC, &aesd_seek);
 			if (ret < 0) {
 				log_err("AESDCHAR_IOCSEEKTO", ret);
 				break;
 			};
-		       	break;
+		       	goto finish;
 		} else {
-
 			if (memchr(buf, 0x00, n_rd) || memchr(buf, 0x0a, n_rd)) {
 				n_wr = write(file, buf, n_rd);
 					if (n_wr < 0) {
