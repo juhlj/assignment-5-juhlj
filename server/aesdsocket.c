@@ -22,6 +22,7 @@
 #include <dirent.h>
 #include <pthread.h>
 #include "include/threaddef.h"
+#include "aesd_ioctl.h"
 #ifndef USE_AESD_CHAR_DEVICE
 #define USE_AESD_CHAR_DEVICE 1
 #endif
@@ -125,6 +126,7 @@ ssize_t file_size(int fd) {
 
 void write_file(void *arg) {
 	struct node *e = (struct node *)arg;
+	struct aesd_seekto aesd_seek;
 	int ret, file;
 	ssize_t n_wr, n_rd, offset, file_sz;
 	char buf[256], *fil_buf;
@@ -155,24 +157,31 @@ void write_file(void *arg) {
 			}
 			
 			if (!n_rd) break;
+		if (sscanf(buf, "AESDCHAR_IOCSEEKTO:%u,%u", aesd_seek.write_cmd, aesd_seek.write_cmd_offset) == 2) {
+			ret = ioctl(file, AESD_IOC_MAGIC, &aesd_seek);
+			if (ret < 0) {
+				log_err("AESDCHAR_IOCSEEKTO", ret);
+				break;
+			};
+		       	break;
+		} else {
 
+			if (memchr(buf, 0x00, n_rd) || memchr(buf, 0x0a, n_rd)) {
+				n_wr = write(file, buf, n_rd);
+					if (n_wr < 0) {
+						log_err("write", n_wr);
+						goto err_fil;
+					} 
 
-		if (memchr(buf, 0x00, n_rd) || memchr(buf, 0x0a, n_rd)) {
-			n_wr = write(file, buf, n_rd);
+				goto finish;	
+			}
+			n_wr = write(file, buf + offset, n_rd);
 				if (n_wr < 0) {
 					log_err("write", n_wr);
 					goto err_fil;
-				} 
+				}
 
-			goto finish;	
 		}
-		n_wr = write(file, buf + offset, n_rd);
-			if (n_wr < 0) {
-				log_err("write", n_wr);
-				goto err_fil;
-			}
-
-
 		
 		
 	}
@@ -193,7 +202,6 @@ finish:
 		offset = 0;
 		file_sz = 64;
 	}
-
 	fil_buf = malloc(file_sz);
 		if (!fil_buf) {
 			log_err("malloc fil_buf", -1);
